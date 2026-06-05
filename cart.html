@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <title>My Cart - ECOMMERCE</title>
+</head>
+<body class="bg-light">
+
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary mb-4 shadow-sm">
+        <div class="container">
+            <a class="navbar-brand fw-bold" href="index.html">🛒 ECOMMERCE</a>
+            <div class="d-flex align-items-center">
+                <a href="index.html" class="btn btn-light fw-bold text-decoration-none">🔙 Back to Shop</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Cart Container -->
+    <div class="container mt-4" id="cart-container">
+        <div class="text-center mt-5">
+            <div class="spinner-border text-primary" role="status"></div>
+            <h4 class="mt-2 text-muted">Loading your cart...</h4>
+        </div>
+    </div>
+
+    <script>
+        let cart = JSON.parse(localStorage.getItem('cart')) || {};
+
+        function loadCart() {
+            const container = document.getElementById('cart-container');
+            
+            
+            if (Object.keys(cart).length === 0) {
+                container.innerHTML = `
+                    <div class="text-center mt-5">
+                        <h3 class="text-muted mb-4">Your Cart is Empty 🛒</h3>
+                        <a href="index.html" class="btn btn-primary btn-lg fw-bold px-5">Go Shopping</a>
+                    </div>`;
+                return;
+            }
+
+          
+            fetch('products.json')
+            .then(res => res.json())
+            .then(products => {
+                let cartHTML = `<div class="row"><div class="col-md-8"><div class="card shadow-sm border-0"><div class="card-body">`;
+                let totalAmount = 0;
+                let totalItems = 0;
+
+                for (let id in cart) {
+                    let product = products.find(p => p.id == id);
+                    if (product) {
+                        let qty = cart[id];
+                        let itemTotal = product.price * qty;
+                        totalAmount += itemTotal;
+                        totalItems += qty;
+
+                        cartHTML += `
+                            <div class="d-flex align-items-center mb-3 pb-3 border-bottom">
+                                <img src="${product.image}" style="width: 80px; height: 80px; object-fit: contain;" class="me-3">
+                                <div class="flex-grow-1">
+                                    <h6 class="fw-bold mb-1">${product.name}</h6>
+                                    <p class="text-muted mb-0 small">Price: ₹${product.price}</p>
+                                </div>
+                                <div class="d-flex align-items-center me-4">
+                                    <button class="btn btn-sm btn-outline-secondary px-2" onclick="updateQty(${id}, -1)">-</button>
+                                    <span class="mx-3 fw-bold">${qty}</span>
+                                    <button class="btn btn-sm btn-outline-secondary px-2" onclick="updateQty(${id}, 1)">+</button>
+                                </div>
+                                <div class="fw-bold text-success me-4 fs-5">₹${itemTotal}</div>
+                                <button class="btn btn-sm btn-danger fw-bold" onclick="removeItem(${id})">X</button>
+                            </div>
+                        `;
+                    }
+                }
+
+                cartHTML += `</div></div></div>
+                
+                <!-- Bill Amount Details -->
+                <div class="col-md-4">
+                    <div class="card shadow-sm border-0">
+                        <div class="card-body p-4">
+                            <h5 class="fw-bold mb-4 text-muted border-bottom pb-2">PRICE DETAILS</h5>
+                            <div class="d-flex justify-content-between mb-3">
+                                <span class="fs-5">Price (${totalItems} items)</span>
+                                <span class="fs-5">₹${totalAmount}</span>
+                            </div>
+                            <div class="d-flex justify-content-between mb-3 text-success">
+                                <span class="fs-5">Delivery Charges</span>
+                                <span class="fs-5 fw-bold">FREE</span>
+                            </div>
+                            <hr>
+                            <div class="d-flex justify-content-between mb-4">
+                                <h4 class="fw-bold">Total Amount</h4>
+                                <h4 class="fw-bold text-success">₹${totalAmount}</h4>
+                            </div>
+                            <button class="btn btn-warning w-100 fw-bold btn-lg shadow-sm" onclick="checkout()">Place Order</button>
+                        </div>
+                    </div>
+                </div></div>`;
+
+                container.innerHTML = cartHTML;
+            });
+        }
+
+       
+        function updateQty(id, change) {
+            if (cart[id]) {
+                cart[id] += change;
+                if (cart[id] <= 0) {
+                    delete cart[id];
+                }
+                localStorage.setItem('cart', JSON.stringify(cart));
+                loadCart(); 
+            }
+        }
+
+        function removeItem(id) {
+            delete cart[id];
+            localStorage.setItem('cart', JSON.stringify(cart));
+            loadCart(); 
+        }
+
+        
+        function checkout() {
+            window.location.href = 'checkout.html';
+        }
+
+       
+        loadCart();
+    </script>
+</body>
+</html>
